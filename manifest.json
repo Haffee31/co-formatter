@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "co-formatter — Social Post Formatter",
+  "version": "1.0.0",
+  "description": "Adds a native-feeling formatting toolbar (bold, italic, lists, and more) to social post composers.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.linkedin.com/*"],
+      "js": [
+        "src/styles.js",
+        "src/unicode-maps.js",
+        "src/formatter.js",
+        "src/editor.js",
+        "src/toolbar.js",
+        "src/shortcuts.js",
+        "src/content.js"
+      ],
+      "css": ["styles/toolbar.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

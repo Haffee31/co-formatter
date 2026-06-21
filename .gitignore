@@ -1,0 +1,11 @@
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Dependencies (none currently, but just in case)
+node_modules/
+
+# Playwright MCP scratch output
+.playwright-mcp/
