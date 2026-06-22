@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { width:1280px; height:800px; overflow:hidden; background:#f3f2ef;
+  font-family:-apple-system,'Segoe UI',Roboto,system-ui,sans-serif; }
+/* nav */
+.nav { height:52px; background:#fff; border-bottom:1px solid rgba(0,0,0,.12);
+  display:flex; align-items:center; padding:0 20px 0 20px; gap:0;
+  box-shadow:0 1px 3px rgba(0,0,0,.08); position:relative; z-index:10; }
+.nav-logo { width:34px; height:34px; background:#0a66c2; border-radius:5px;
+  display:flex; align-items:center; justify-content:center;
+  color:white; font-size:22px; font-weight:900; font-family:Georgia,serif;
+  flex-shrink:0; margin-right:10px; letter-spacing:-1px; }
+.nav-search { height:34px; width:260px; background:#eef3f8; border-radius:4px;
+  display:flex; align-items:center; gap:8px; padding:0 12px; color:#888; font-size:14px; }
+.nav-items { margin-left:auto; display:flex; }
+.nav-item { display:flex; flex-direction:column; align-items:center; justify-content:center;
+  width:74px; padding:6px 0 4px; cursor:pointer; border-bottom:2px solid transparent;
+  font-size:11px; color:rgba(0,0,0,.55); gap:2px; }
+.nav-item.active { color:rgba(0,0,0,.9); border-bottom-color:rgba(0,0,0,.85); }
+.ni-icon { font-size:18px; line-height:1; }
+/* feed background */
+.feed-bg { position:absolute; top:52px; left:0; right:0; bottom:0;
+  display:flex; justify-content:center; padding:20px 0; gap:20px; }
+.fb-left { width:220px; flex-shrink:0; }
+.fb-main { width:560px; }
+.fb-right { width:310px; flex-shrink:0; }
+.fb-card { background:#fff; border:1px solid rgba(0,0,0,.1); border-radius:8px; }
+/* backdrop */
+.backdrop { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.5); }
+/* modal */
+.modal { position:fixed; z-index:100; top:50%; left:50%;
+  transform:translate(-50%, -50%);
+  background:#fff; border-radius:10px; width:610px;
+  box-shadow:0 0 0 1px rgba(0,0,0,.08),0 16px 48px rgba(0,0,0,.3); overflow:visible; }
+/* modal header */
+.m-head { padding:14px 18px 12px; border-bottom:1px solid #e8e8e8;
+  display:flex; align-items:center; gap:12px; }
+.m-avatar { width:40px; height:40px; border-radius:50%; flex-shrink:0;
+  background:linear-gradient(135deg,#0a66c2,#004182);
+  display:flex; align-items:center; justify-content:center;
+  color:#fff; font-size:15px; font-weight:700; }
+.m-name { font-size:14px; font-weight:600; color:#1a1a1a; }
+.m-vis { font-size:12px; color:#666; margin-top:1px; }
+.m-close { margin-left:auto; width:32px; height:32px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px; color:#666; cursor:pointer; }
+/* toolbar */
+.c-toolbar { padding:5px 12px; background:#f8f8f8; border-bottom:1px solid #ebebeb;
+  display:flex; align-items:center; gap:2px; }
+.tb { width:28px; height:27px; border-radius:5px; display:inline-flex;
+  align-items:center; justify-content:center; font-size:13px; color:#222;
+  font-weight:500; flex-shrink:0; cursor:pointer; }
+.tb.sm { width:26px; height:26px; font-size:12px; }
+.tb.hi { background:rgba(10,102,194,.12); color:#0a66c2; }
+.tb:hover { background:rgba(0,0,0,.06); }
+.tb-sep { width:1px; height:18px; background:#ddd; margin:0 3px; flex-shrink:0; }
+.tb-count { margin-left:auto; font-size:11px; color:#999; white-space:nowrap; }
+/* tooltip */
+.tooltip { position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%);
+  background:#1a1a1a; color:#fff; font-size:11px; white-space:nowrap;
+  padding:5px 9px; border-radius:5px; pointer-events:none; font-weight:400;
+  box-shadow:0 2px 8px rgba(0,0,0,.25); z-index:200; }
+.tooltip::after { content:''; position:absolute; top:100%; left:50%; transform:translateX(-50%);
+  border:5px solid transparent; border-top-color:#1a1a1a; }
+/* body */
+.c-body { padding:14px 18px; font-size:14px; line-height:1.72; color:#1a1a1a; }
+.c-body p { margin-bottom:5px; }
+.c-body p:last-child { margin-bottom:0; }
+/* modal footer */
+.m-foot { padding:10px 18px; border-top:1px solid #e8e8e8;
+  display:flex; align-items:center; gap:14px; }
+.m-foot-icon { width:36px; height:36px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-size:20px; cursor:pointer; }
+.m-post-btn { margin-left:auto; background:#0a66c2; color:#fff; border:none;
+  padding:8px 20px; border-radius:20px; font-size:14px; font-weight:600; cursor:pointer; }
+/* overflow menu */
+.overflow-menu { position:absolute; top:calc(100% + 6px); right:-4px;
+  background:#fff; border:1px solid rgba(0,0,0,.12); border-radius:8px;
+  padding:6px; box-shadow:0 4px 16px rgba(0,0,0,.15);
+  display:flex; flex-wrap:wrap; gap:2px; width:130px; z-index:300; }
+/* comment layout */
+.comment-area { position:fixed; z-index:100; left:50%; bottom:80px;
+  transform:translateX(-50%); width:680px; background:#fff;
+  border-radius:10px; box-shadow:0 0 0 1px rgba(0,0,0,.08),0 8px 32px rgba(0,0,0,.2); overflow:visible; }
+.comment-post { position:fixed; z-index:99; left:50%; top:50%;
+  transform:translate(-50%,-50%); margin-top:-80px; width:680px; background:#fff;
+  border-radius:10px; box-shadow:0 0 0 1px rgba(0,0,0,.1); padding:16px; }
+/* badge */
+.badge { position:absolute; top:-11px; left:50%; transform:translateX(-50%);
+  background:#0a66c2; color:#fff; font-size:11px; font-weight:600;
+  padding:3px 10px; border-radius:10px; white-space:nowrap; letter-spacing:.2px; }
+</style></head>
+<body>
+<div class="nav">
+  <div class="nav-logo">in</div>
+  <div class="nav-search">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="opacity:.5"><circle cx="6.5" cy="6.5" r="4.5" stroke="#666" stroke-width="1.4"/><path d="M10.5 10.5L14 14" stroke="#666" stroke-width="1.4" stroke-linecap="round"/></svg>
+    <span style="font-size:14px;color:#888;">Search</span>
+  </div>
+  <div class="nav-items">
+    <div class="nav-item active"><div class="ni-icon">⌂</div><span>Home</span></div>
+    <div class="nav-item"><div class="ni-icon">👥</div><span>Network</span></div>
+    <div class="nav-item"><div class="ni-icon">💼</div><span>Jobs</span></div>
+    <div class="nav-item"><div class="ni-icon">💬</div><span>Messaging</span></div>
+    <div class="nav-item"><div class="ni-icon">🔔</div><span>Notifications</span></div>
+    <div class="nav-item"><div class="ni-icon" style="width:28px;height:28px;border-radius:50%;background:#0a66c2;color:white;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">H</div><span>Me ▾</span></div>
+  </div>
+</div>
+<div class="feed-bg">
+  <div class="fb-left">
+    <div class="fb-card" style="height:180px;border-radius:8px;overflow:hidden;">
+      <div style="height:60px;background:linear-gradient(135deg,#0a66c2,#004182);"></div>
+      <div style="padding:0 16px;margin-top:-20px;"><div style="width:40px;height:40px;border-radius:50%;background:#0a66c2;border:2px solid white;"></div></div>
+      <div style="padding:8px 16px;"><div style="height:10px;width:120px;background:#e0e0e0;border-radius:4px;margin-bottom:6px;"></div><div style="height:8px;width:90px;background:#eee;border-radius:4px;"></div></div>
+    </div>
+    <div class="fb-card" style="height:80px;margin-top:8px;padding:12px;"><div style="height:8px;width:100px;background:#eee;border-radius:4px;margin-bottom:6px;"></div><div style="height:8px;width:130px;background:#eee;border-radius:4px;"></div></div>
+  </div>
+  <div class="fb-main">
+    <div class="fb-card" style="height:60px;padding:16px;display:flex;align-items:center;gap:12px;">
+      <div style="width:40px;height:40px;border-radius:50%;background:#bbb;flex-shrink:0;"></div>
+      <div style="height:32px;flex:1;background:#eef3f8;border-radius:20px;"></div>
+    </div>
+    <div class="fb-card" style="height:220px;margin-top:8px;padding:16px;">
+      <div style="display:flex;gap:10px;margin-bottom:12px;"><div style="width:40px;height:40px;border-radius:50%;background:#ccc;flex-shrink:0;"></div><div><div style="height:10px;width:120px;background:#ddd;border-radius:4px;margin-bottom:5px;"></div><div style="height:8px;width:80px;background:#eee;border-radius:4px;"></div></div></div>
+      <div style="height:9px;width:90%;background:#eee;border-radius:4px;margin-bottom:6px;"></div>
+      <div style="height:9px;width:75%;background:#eee;border-radius:4px;margin-bottom:6px;"></div>
+      <div style="height:9px;width:82%;background:#eee;border-radius:4px;margin-bottom:6px;"></div>
+      <div style="height:80px;background:#f5f5f5;border-radius:6px;margin-top:12px;"></div>
+    </div>
+    <div class="fb-card" style="height:140px;margin-top:8px;padding:16px;">
+      <div style="display:flex;gap:10px;margin-bottom:12px;"><div style="width:38px;height:38px;border-radius:50%;background:#ddd;flex-shrink:0;"></div><div><div style="height:9px;width:110px;background:#ddd;border-radius:4px;margin-bottom:5px;"></div><div style="height:8px;width:70px;background:#eee;border-radius:4px;"></div></div></div>
+      <div style="height:8px;width:85%;background:#eee;border-radius:4px;margin-bottom:5px;"></div>
+      <div style="height:8px;width:70%;background:#eee;border-radius:4px;"></div>
+    </div>
+  </div>
+  <div class="fb-right">
+    <div class="fb-card" style="height:180px;padding:14px;"><div style="height:10px;width:140px;background:#ddd;border-radius:4px;margin-bottom:12px;"></div><div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;"><div style="width:32px;height:32px;border-radius:50%;background:#eee;flex-shrink:0;"></div><div><div style="height:8px;width:100px;background:#eee;border-radius:3px;margin-bottom:4px;"></div><div style="height:7px;width:70px;background:#f0f0f0;border-radius:3px;"></div></div></div><div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;"><div style="width:32px;height:32px;border-radius:50%;background:#eee;flex-shrink:0;"></div><div><div style="height:8px;width:100px;background:#eee;border-radius:3px;margin-bottom:4px;"></div><div style="height:7px;width:70px;background:#f0f0f0;border-radius:3px;"></div></div></div><div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;"><div style="width:32px;height:32px;border-radius:50%;background:#eee;flex-shrink:0;"></div><div><div style="height:8px;width:100px;background:#eee;border-radius:3px;margin-bottom:4px;"></div><div style="height:7px;width:70px;background:#f0f0f0;border-radius:3px;"></div></div></div><div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;"><div style="width:32px;height:32px;border-radius:50%;background:#eee;flex-shrink:0;"></div><div><div style="height:8px;width:100px;background:#eee;border-radius:3px;margin-bottom:4px;"></div><div style="height:7px;width:70px;background:#f0f0f0;border-radius:3px;"></div></div></div></div>
+  </div>
+</div>
+<div class="backdrop"></div>
+<div class="modal">
+  <div class="badge">Co-formatter — Monospace, Script, UPPERCASE & more</div>
+  <div class="m-head">
+    <div class="m-avatar">H</div>
+    <div><div class="m-name">Hafeez Mohamad</div><div class="m-vis">Post to Anyone ▾</div></div>
+    <div class="m-close">✕</div>
+  </div>
+  <div class="c-toolbar">
+    <span class="tb" data-action="bold" style="position:relative;"><b>B</b></span>
+    <span class="tb" data-action="italic" style="position:relative;"><i>I</i></span>
+    <span class="tb" data-action="boldItalic" style="position:relative;"><b><i>BI</i></b></span>
+    <span class="tb" data-action="strike" style="position:relative;"><span style="text-decoration:line-through">S</span></span>
+    <span class="tb" data-action="underline" style="position:relative;"><span style="text-decoration:underline">U</span></span>
+    <span class="tb hi" data-action="mono" style="position:relative;"><span style="font-family:monospace;font-size:11px">M</span></span>
+    <span class="tb hi" data-action="script" style="position:relative;">𝓢</span>
+    <span class="tb-sep"></span>
+    <span class="tb hi" data-action="title" style="position:relative;">Tt</span>
+    <span class="tb hi" data-action="upper" style="position:relative;"><b style="font-size:10px">AA</b></span>
+    <span class="tb hi" data-action="lower" style="position:relative;"><span style="font-size:10px">aa</span></span>
+    <span class="tb-sep"></span>
+    <span class="tb" data-action="bullet" style="position:relative;"><svg viewBox="0 0 14 12" width="13" height="12"><circle cx="1.5" cy="2" r="1.2" fill="currentColor"/><circle cx="1.5" cy="10" r="1.2" fill="currentColor"/><rect x="4.5" y="1.2" width="9" height="1.6" rx=".8" fill="currentColor"/><rect x="4.5" y="9.2" width="9" height="1.6" rx=".8" fill="currentColor"/></svg></span>
+    <span class="tb" data-action="number" style="position:relative;"><svg viewBox="0 0 14 12" width="13" height="12"><text x="0" y="5.5" font-size="5.5" fill="currentColor" font-family="sans-serif">1</text><text x="0" y="11.5" font-size="5.5" fill="currentColor" font-family="sans-serif">2</text><rect x="5" y="1.2" width="9" height="1.6" rx=".8" fill="currentColor"/><rect x="5" y="9.2" width="9" height="1.6" rx=".8" fill="currentColor"/></svg></span>
+    <span class="tb" data-action="letter" style="position:relative;"><span style="font-size:11px">a.</span></span>
+    <span class="tb" data-action="emoji" style="position:relative;"><span style="font-size:12px">🔹▾</span></span>
+    <span class="tb-sep"></span>
+    <span class="tb" data-action="clear" style="position:relative;"><svg viewBox="0 0 16 16" width="14" height="14"><text x="1" y="12" font-size="11" fill="currentColor" font-family="serif">T</text><path d="M9 4L14 13M14 4L9 13" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg></span>
+    <span class="tb-count">284 chars</span>
+  </div>
+  <div class="c-body">
+    <p style="font-weight:600;">5 ways to style your LinkedIn text:</p>
+    <p style="margin-top:4px;"><span style="font-size:12px;background:#f0f0f0;border-radius:3px;padding:1px 4px;font-family:monospace;color:#555;">Tt</span> &nbsp;<strong>Title Case</strong> &nbsp;→ &nbsp;This Is Great For Post Headings</p>
+    <p><span style="font-size:12px;background:#f0f0f0;border-radius:3px;padding:1px 4px;font-weight:700;color:#555;">AA</span> &nbsp;<strong>UPPERCASE</strong> &nbsp;→ &nbsp;GREAT FOR STRONG EMPHASIS</p>
+    <p><span style="font-size:12px;background:#f0f0f0;border-radius:3px;padding:1px 4px;color:#555;">aa</span> &nbsp;<strong>lowercase</strong> &nbsp;→ &nbsp;great for a calm, casual tone</p>
+    <p><span style="font-size:12px;background:#f0f0f0;border-radius:3px;padding:1px 4px;font-family:monospace;color:#555;">M</span> &nbsp;<strong>Monospace</strong> &nbsp;→ &nbsp;<span style="font-family:'Courier New',monospace;font-size:13.5px;">engagement_rate = likes / reach</span></p>
+    <p><span style="font-size:12px;background:#f0f0f0;border-radius:3px;padding:1px 4px;font-style:italic;font-family:Georgia,serif;color:#555;">𝓢</span> &nbsp;<strong>Script</strong> &nbsp;→ &nbsp;<span style="font-family:Georgia,serif;font-style:italic;font-size:14.5px;">𝓣𝓱𝓪𝓷𝓴 𝔂𝓸𝓾 𝓯𝓸𝓻 𝓻𝓮𝓪𝓭𝓲𝓷𝓰</span></p>
+    <p style="margin-top:8px;color:#555;font-size:13px;">Select any text, click a style button, and it transforms instantly.</p>
+    <p style="color:#555;font-size:13px;">Apply multiple styles to the same text — they stack.</p>
+  </div>
+  <div class="m-foot">
+    <div class="m-foot-icon">🙂</div>
+    <div style="font-size:13px;color:#666;border:1px solid #ccc;border-radius:16px;padding:5px 12px;cursor:pointer;">✦ Enhance with Premium</div>
+    <div class="m-foot-icon">🖼</div>
+    <button class="m-post-btn">Post</button>
+  </div>
+</div></body></html>

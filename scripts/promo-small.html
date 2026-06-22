@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 440px; height: 280px; overflow: hidden;
+    background: #0d1b2e;
+    font-family: -apple-system, 'Segoe UI', Roboto, system-ui, sans-serif;
+  }
+  .root {
+    width: 440px; height: 280px;
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 32px 36px 28px;
+  }
+  /* background glow decorations */
+  .glow-tl {
+    position: absolute; top: -80px; left: -80px;
+    width: 280px; height: 280px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(10,102,194,0.25) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .glow-br {
+    position: absolute; bottom: -60px; right: -60px;
+    width: 220px; height: 220px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(10,102,194,0.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  /* brand row */
+  .brand {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 14px; align-self: flex-start;
+  }
+  .icon-wrap {
+    width: 48px; height: 48px; flex-shrink: 0;
+    background: #0a66c2; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 16px rgba(10,102,194,0.45);
+  }
+  .brand-text .name {
+    font-size: 20px; font-weight: 800; color: #fff;
+    letter-spacing: -0.4px; line-height: 1.1;
+  }
+  .brand-text .sub {
+    font-size: 10px; color: #5ba3d9;
+    text-transform: uppercase; letter-spacing: 1.2px; margin-top: 2px;
+  }
+  /* tagline */
+  .tagline {
+    font-size: 22px; font-weight: 700; color: #fff;
+    line-height: 1.25; letter-spacing: -0.3px;
+    text-align: left; align-self: flex-start;
+    margin-bottom: 6px;
+  }
+  .tagline span { color: #5ba3d9; }
+  .sub-tag {
+    font-size: 13px; color: rgba(255,255,255,0.55);
+    align-self: flex-start; margin-bottom: 20px;
+    line-height: 1.4;
+  }
+  /* toolbar mockup */
+  .toolbar {
+    width: 100%;
+    background: rgba(255,255,255,0.95);
+    border-radius: 8px;
+    padding: 7px 12px;
+    display: flex; align-items: center; gap: 3px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .tb-btn {
+    width: 26px; height: 26px; border-radius: 5px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; color: #1a1a1a; font-weight: 600;
+    flex-shrink: 0;
+  }
+  .tb-btn.active { background: rgba(10,102,194,0.12); color: #0a66c2; }
+  .tb-div { width: 1px; height: 18px; background: #ddd; margin: 0 3px; flex-shrink: 0; }
+  .tb-count { margin-left: auto; font-size: 11px; color: #999; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="root">
+  <div class="glow-tl"></div>
+  <div class="glow-br"></div>
+
+  <!-- Brand -->
+  <div class="brand">
+    <div class="icon-wrap">
+      <svg width="30" height="30" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg">
+        <rect x="13" y="22" width="70" height="10" rx="5" fill="white"/>
+        <rect x="13" y="43" width="57" height="10" rx="5" fill="white"/>
+        <rect x="13" y="64" width="43" height="10" rx="5" fill="white"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <div class="name">Co-formatter</div>
+      <div class="sub">Chrome Extension</div>
+    </div>
+  </div>
+
+  <!-- Tagline -->
+  <div class="tagline">Built-in formatting<br><span>for LinkedIn</span></div>
+  <div class="sub-tag">Bold, italic, lists & more — right inside the editor.</div>
+
+  <!-- Toolbar mockup -->
+  <div class="toolbar">
+    <span class="tb-btn active" style="font-weight:800;">B</span>
+    <span class="tb-btn" style="font-style:italic;font-weight:400;">I</span>
+    <span class="tb-btn" style="font-weight:800;font-style:italic;font-size:11px;">BI</span>
+    <span class="tb-btn" style="text-decoration:line-through;">S</span>
+    <span class="tb-btn" style="text-decoration:underline;">U</span>
+    <span class="tb-btn" style="font-family:monospace;font-size:11px;">M</span>
+    <span class="tb-btn" style="font-family:serif;font-style:italic;">𝓢</span>
+    <span class="tb-div"></span>
+    <span class="tb-btn" style="font-size:11px;">Tt</span>
+    <span class="tb-btn" style="font-size:11px;font-weight:700;">AA</span>
+    <span class="tb-btn" style="font-size:11px;">aa</span>
+    <span class="tb-div"></span>
+    <span class="tb-btn">
+      <svg width="13" height="11" viewBox="0 0 13 11"><circle cx="1.5" cy="2" r="1.2" fill="#333"/><circle cx="1.5" cy="9" r="1.2" fill="#333"/><rect x="4.5" y="1.2" width="8" height="1.6" rx="0.8" fill="#333"/><rect x="4.5" y="8.2" width="8" height="1.6" rx="0.8" fill="#333"/></svg>
+    </span>
+    <span class="tb-btn" style="font-size:11px;">1≡</span>
+    <span class="tb-btn" style="font-size:11px;">a.</span>
+    <span class="tb-btn" style="font-size:12px;">🔹</span>
+    <span class="tb-div"></span>
+    <span class="tb-btn" style="font-size:10px;">TX</span>
+    <span class="tb-count">348 chars</span>
+  </div>
+</div>
+</body>
+</html>
