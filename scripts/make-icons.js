@@ -1,14 +1,23 @@
 /**
- * Generates icons/icon{16,48,128}.png with no external dependencies.
- * Draws a LinkedIn-blue rounded square with three white "text lines".
+ * Generates extension icons + a Chrome Web Store submission icon.
+ * Uses SDF (signed-distance-field) anti-aliasing for smooth, professional edges.
+ *
+ * Design: LinkedIn-blue rounded square + three white pill-shaped lines
+ * (long → medium → short), representing clean structured text formatting.
+ *
  * Run: node scripts/make-icons.js
+ *
+ * Outputs:
+ *   icons/icon16.png     – browser toolbar
+ *   icons/icon48.png     – extensions management page
+ *   icons/icon128.png    – extensions management page (large)
+ *   icons/icon-store.png – Web Store upload: 128×128, design 96×96 + 16px transparent padding
  */
 const zlib = require("zlib");
-const fs = require("fs");
+const fs   = require("fs");
 const path = require("path");
 
-const BLUE = [0x0a, 0x66, 0xc2];
-const WHITE = [0xff, 0xff, 0xff];
+// ── PNG encoder ───────────────────────────────────────────────────────────────
 
 function crc32(buf) {
   let c = ~0;
@@ -19,91 +28,141 @@ function crc32(buf) {
   return (~c) >>> 0;
 }
 
-function chunk(type, data) {
-  const len = Buffer.alloc(4);
+function pngChunk(type, data) {
+  const len  = Buffer.alloc(4);
   len.writeUInt32BE(data.length, 0);
-  const typeBuf = Buffer.from(type, "ascii");
-  const body = Buffer.concat([typeBuf, data]);
-  const crc = Buffer.alloc(4);
+  const t    = Buffer.from(type, "ascii");
+  const body = Buffer.concat([t, data]);
+  const crc  = Buffer.alloc(4);
   crc.writeUInt32BE(crc32(body), 0);
   return Buffer.concat([len, body, crc]);
 }
 
-function encodePNG(width, height, rgba) {
-  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+function encodePNG(w, h, rgba) {
+  const sig  = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // color type RGBA
-  // 10-12 default (deflate, adaptive filter, no interlace)
-  const raw = Buffer.alloc((width * 4 + 1) * height);
-  for (let y = 0; y < height; y++) {
-    raw[y * (width * 4 + 1)] = 0; // filter: none
-    rgba.copy(raw, y * (width * 4 + 1) + 1, y * width * 4, (y + 1) * width * 4);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8; ihdr[9] = 6; // 8-bit RGBA
+  const raw = Buffer.alloc((w * 4 + 1) * h);
+  for (let y = 0; y < h; y++) {
+    raw[y * (w * 4 + 1)] = 0;
+    rgba.copy(raw, y * (w * 4 + 1) + 1, y * w * 4, (y + 1) * w * 4);
   }
   const idat = zlib.deflateSync(raw, { level: 9 });
-  return Buffer.concat([
-    sig,
-    chunk("IHDR", ihdr),
-    chunk("IDAT", idat),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
+  return Buffer.concat([sig, pngChunk("IHDR", ihdr), pngChunk("IDAT", idat), pngChunk("IEND", Buffer.alloc(0))]);
 }
 
-function makeIcon(size) {
-  const rgba = Buffer.alloc(size * size * 4);
-  const radius = size * 0.2;
+// ── SDF primitives ───────────────────────────────────────────────────────────
+//
+// Each SDF returns the signed distance to the shape boundary:
+//   negative = inside, positive = outside.
+// We convert to alpha with a 1-pixel smooth step for clean anti-aliased edges.
 
-  const inRounded = (x, y) => {
-    const r = radius;
-    // distance into a corner; outside => transparent
-    const cx = x < r ? r - x : x > size - r ? x - (size - r) : 0;
-    const cy = y < r ? r - y : y > size - r ? y - (size - r) : 0;
-    return cx * cx + cy * cy <= r * r;
-  };
+// Rounded rectangle SDF (all coords in canvas pixels)
+function sdfRoundRect(px, py, x1, y1, x2, y2, r) {
+  const cx = (x1 + x2) * 0.5, cy = (y1 + y2) * 0.5;
+  const hx = Math.max(0, (x2 - x1) * 0.5 - r);
+  const hy = Math.max(0, (y2 - y1) * 0.5 - r);
+  const dx = Math.max(0, Math.abs(px - cx) - hx);
+  const dy = Math.max(0, Math.abs(py - cy) - hy);
+  return Math.sqrt(dx * dx + dy * dy) - r;
+}
 
-  // three text-line bars (x start/end as fractions, y center fraction)
-  const bars = [
-    { x0: 0.24, x1: 0.76, y: 0.32 },
-    { x0: 0.24, x1: 0.7, y: 0.5 },
-    { x0: 0.24, x1: 0.58, y: 0.68 },
+// Alpha from SDF: smoothstep over a 1.2 px band centred on the boundary
+function alpha(sdf) {
+  return Math.max(0, Math.min(1, 0.5 - sdf / 1.2));
+}
+
+// Alpha-composite `src` (r,g,b,a) over the current pixel at index `i`
+function composite(rgba, i, r, g, b, a) {
+  if (a <= 0) return;
+  const da = rgba[i + 3] / 255;
+  const oa = a + da * (1 - a);
+  if (oa < 1e-6) return;
+  rgba[i]     = Math.round((r * a + rgba[i]     * da * (1 - a)) / oa);
+  rgba[i + 1] = Math.round((g * a + rgba[i + 1] * da * (1 - a)) / oa);
+  rgba[i + 2] = Math.round((b * a + rgba[i + 2] * da * (1 - a)) / oa);
+  rgba[i + 3] = Math.round(oa * 255);
+}
+
+// ── Icon renderer ─────────────────────────────────────────────────────────────
+//
+// All geometry is defined in a 96-unit virtual space.
+// `dx`/`dy` = canvas offset; `size` = how many pixels the 96 units map to.
+//
+// Design rationale:
+//   Three left-anchored white pill lines, decreasing in width top→bottom,
+//   give an instant "document / text formatter" read at every size.
+
+function drawIcon(rgba, canvasSize, dx, dy, size) {
+  const sc = size / 96; // 1 virtual unit → sc canvas pixels
+
+  // Virtual → canvas helpers
+  const cx  = vx => dx + vx * sc;
+  const cy  = vy => dy + vy * sc;
+
+  const [BR, BG, BB] = [0x0a, 0x66, 0xc2]; // LinkedIn blue
+  const [WR, WG, WB] = [255,  255,  255];   // white
+
+  // Scan only the bounding box of the icon to save time
+  const x0 = Math.floor(dx), y0 = Math.floor(dy);
+  const x1 = Math.ceil(dx + size), y1 = Math.ceil(dy + size);
+
+  // Background corner radius — 22% of icon size = modern, not too blobby
+  const bgR = size * 0.22;
+
+  // Three pill lines (virtual coords): [x_left, x_right, y_centre, half_height]
+  const lineH = 7.5;   // half-height of each bar in virtual units
+  const lines = [
+    [14, 82, 30, lineH],   // top   — longest  (68 units wide)
+    [14, 70, 50, lineH],   // mid   — medium   (56 units wide)
+    [14, 56, 70, lineH],   // bottom — shortest (42 units wide)
   ];
-  const barH = Math.max(1, Math.round(size * 0.08));
 
-  const put = (x, y, c) => {
-    const i = (y * size + x) * 4;
-    rgba[i] = c[0];
-    rgba[i + 1] = c[1];
-    rgba[i + 2] = c[2];
-    rgba[i + 3] = 255;
-  };
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const i = (y * canvasSize + x) * 4;
 
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      if (!inRounded(x, y)) continue; // transparent outside rounded square
-      let color = BLUE;
-      for (const b of bars) {
-        const yc = b.y * size;
-        if (
-          y >= yc - barH / 2 &&
-          y <= yc + barH / 2 &&
-          x >= b.x0 * size &&
-          x <= b.x1 * size
-        ) {
-          color = WHITE;
-          break;
-        }
+      // Background
+      const bgSdf = sdfRoundRect(x, y, cx(0), cy(0), cx(96), cy(96), bgR);
+      const bgA   = alpha(bgSdf);
+      composite(rgba, i, BR, BG, BB, bgA);
+
+      // Only render lines if we're inside (or near) the background
+      if (bgSdf > 2) continue;
+
+      // White pill lines
+      for (const [vx0, vx1, vym, vh] of lines) {
+        const r     = vh * sc;  // corner radius = half height → full pill
+        const lineSdf = sdfRoundRect(x, y, cx(vx0), cy(vym - vh), cx(vx1), cy(vym + vh), r);
+        const lineA   = alpha(lineSdf);
+        if (lineA > 0) composite(rgba, i, WR, WG, WB, lineA);
       }
-      put(x, y, color);
     }
   }
-  return encodePNG(size, size, rgba);
 }
+
+// ── Generate files ────────────────────────────────────────────────────────────
 
 const outDir = path.join(__dirname, "..", "icons");
 fs.mkdirSync(outDir, { recursive: true });
-[16, 48, 128].forEach((s) => {
-  fs.writeFileSync(path.join(outDir, `icon${s}.png`), makeIcon(s));
-  console.log(`wrote icon${s}.png`);
-});
+
+// Extension icons (fill the entire canvas)
+for (const size of [16, 48, 128]) {
+  const rgba = Buffer.alloc(size * size * 4);
+  drawIcon(rgba, size, 0, 0, size);
+  const file = path.join(outDir, `icon${size}.png`);
+  fs.writeFileSync(file, encodePNG(size, size, rgba));
+  console.log(`wrote ${path.basename(file)}  (${size}×${size})`);
+}
+
+// Store icon: 128×128 canvas, 96×96 design, 16px transparent padding on all sides
+{
+  const CANVAS = 128, DESIGN = 96, PAD = 16;
+  const rgba   = Buffer.alloc(CANVAS * CANVAS * 4);
+  drawIcon(rgba, CANVAS, PAD, PAD, DESIGN);
+  const file   = path.join(outDir, "icon-store.png");
+  fs.writeFileSync(file, encodePNG(CANVAS, CANVAS, rgba));
+  console.log(`wrote ${path.basename(file)}  (${CANVAS}×${CANVAS}, design ${DESIGN}×${DESIGN} + ${PAD}px padding)`);
+}

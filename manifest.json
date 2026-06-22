@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "co-formatter — Social Post Formatter",
+  "name": "Co-formatter — Built-in Formatting for LinkedIn: Bold, Italic & Lists",
+  "short_name": "Co-formatter",
   "version": "1.0.0",
-  "description": "Adds a native-feeling formatting toolbar (bold, italic, lists, and more) to social post composers.",
+  "description": "Built-in formatting toolbar for LinkedIn posts & comments: bold, italic, underline & lists—right inside the editor, no copy-paste.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
